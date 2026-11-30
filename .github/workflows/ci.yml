@@ -79,9 +79,10 @@ jobs:
     - name: Cache CMake build
       uses: actions/cache@v4
       with:
-        path: |
-          build
-          ~/.cmake
+        # Only ~/.cmake: a restored build/ keeps CMakeCache.txt's absolute cl.exe path, which stops
+        # existing whenever the runner image updates its MSVC toolset ("is not a full path to an
+        # existing compiler tool"), and the key below does not change with the image.
+        path: ~/.cmake
         # matrix.os is part of the key: windows-2022 and windows-latest ship different Visual
         # Studio versions, and a build/ directory restored from one records the other's cl.exe
         # path in CMakeCache.txt ("is not a full path to an existing compiler tool").
@@ -380,7 +381,9 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: gcc:16.1.0
-      options: --user root
+      # seccomp=unconfined: ThreadSanitizer re-execs with ASLR disabled, which Docker's default
+      # seccomp profile forbids; recent runner kernels need that re-exec ("unable to disable ASLR").
+      options: --user root --security-opt seccomp=unconfined
 
     steps:
     - name: Install dependencies
