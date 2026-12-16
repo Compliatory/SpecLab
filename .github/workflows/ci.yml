@@ -466,6 +466,9 @@ jobs:
       env:
         LLVM_VERSION: ${{ matrix.llvm-version }}
         LLVM_BOTTLE_SHA256: ${{ matrix.bottle-sha256 }}
+        # z3 5.4.2 for arm64 Tahoe. The LLVM bottle loads libz3.5.4.dylib, and Homebrew's z3 has
+        # since moved to 5.5.
+        Z3_BOTTLE_SHA256: 4539d1f215fbe20c08d4c72c1e55d45d20bafbda49d767b043c41b865698b1c0
         HOMEBREW_NO_AUTO_UPDATE: '1'
         HOMEBREW_NO_INSTALL_UPGRADE: '1'
         HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
@@ -483,6 +486,13 @@ jobs:
           echo "${LLVM_BOTTLE_SHA256}  ${bottle}" | shasum -a 256 -c -
           brew install "$bottle"
           llvm_root="$(brew --prefix)/opt/llvm"
+          z3="$RUNNER_TEMP/z3.bottle.tar.gz"
+          curl -fsSL --retry 3 -H 'Authorization: Bearer QQ==' -o "$z3" \
+            "https://ghcr.io/v2/homebrew/core/z3/blobs/sha256:${Z3_BOTTLE_SHA256}"
+          echo "${Z3_BOTTLE_SHA256}  ${z3}" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/z3"
+          tar -xzf "$z3" -C "$RUNNER_TEMP/z3"
+          cp "$RUNNER_TEMP"/z3/z3/*/lib/libz3.5.4.dylib "$(brew --prefix z3)/lib/"
         fi
         "$llvm_root/bin/clang++" --version
         version="$("$llvm_root/bin/clang++" --version | sed -n 's/.*clang version \([0-9.]*\).*/\1/p' | head -1)"
