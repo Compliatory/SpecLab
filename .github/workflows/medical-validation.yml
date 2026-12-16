@@ -35,7 +35,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
 
@@ -43,7 +43,7 @@ jobs:
       uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
     - name: Install CMake 4.0+
-      uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
+      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
         cmakeVersion: '4.1.1'
 
@@ -130,7 +130,7 @@ jobs:
         echo "**Validation Status:** ✅ COMPLIANT" >> iec62304-validation-report.md
 
     - name: Upload IEC 62304 Validation Report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: iec62304-validation-report
         path: iec62304-validation-report.md
@@ -154,7 +154,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Install dependencies
       run: |
@@ -162,7 +162,7 @@ jobs:
         apt-get install -y ninja-build git wget curl pkg-config
 
     - name: Install CMake 4.0+
-      uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
+      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
         cmakeVersion: '4.1.1'
 
@@ -223,7 +223,7 @@ jobs:
         echo "**Risk Acceptability:** ✅ All risks reduced to acceptable levels" >> iso14971-validation-report.md
 
     - name: Upload ISO 14971 Validation Report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: iso14971-validation-report
         path: iso14971-validation-report.md
@@ -238,13 +238,13 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup MSVC environment
       uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
     - name: Install CMake 4.0+
-      uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
+      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
         cmakeVersion: '4.1.1'
 
@@ -302,7 +302,7 @@ jobs:
         echo "**Software Risk Class:** Moderate Risk (Class B)" >> fda-21cfr820-validation-report.md
 
     - name: Upload FDA 21 CFR 820 Validation Report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: fda-21cfr820-validation-report
         path: fda-21cfr820-validation-report.md
@@ -318,19 +318,19 @@ jobs:
     
     steps:
     - name: Download IEC 62304 Report
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: iec62304-validation-report
         path: reports/
 
     - name: Download ISO 14971 Report
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: iso14971-validation-report
         path: reports/
 
     - name: Download FDA 21 CFR 820 Report
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: fda-21cfr820-validation-report
         path: reports/
@@ -384,7 +384,7 @@ jobs:
         echo "software standards and FDA quality system regulations.*" >> medical-validation-summary.md
 
     - name: Upload Comprehensive Validation Report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: medical-validation-summary
         path: |
@@ -393,7 +393,7 @@ jobs:
 
     - name: Create Medical Device Release
       if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
       with:
         files: |
           medical-validation-summary.md

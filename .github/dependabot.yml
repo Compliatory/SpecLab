@@ -1,0 +1,12 @@
+# Actions are pinned by commit SHA; Dependabot proposes the newer pins, so that they do not age
+# unnoticed.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
