@@ -57,6 +57,16 @@ are easy to get wrong or that contradict the docs.
     empty, so x86_64 and universal `arm64;x86_64` builds are rejected even on an Apple Silicon
     host. Another upstream Clang only gets a warning.
 
+## Compiler cache
+
+- `cmake/Cache.cmake` uses cppmcache when it is found, and only when SpecLab is the top-level
+  project. It never replaces a launcher the caller set. ccache is used only on request
+  (`CACHE_OPTION=ccache`): it does not support named modules.
+- CI installs cppmcache through `.github/actions/setup-compiler-cache`, which pins the version and
+  the digests of its binaries together. Only `develop` saves the cache.
+- CodeQL and release builds configure with `-DENABLE_CACHE=OFF`: CodeQL must see every
+  compilation, and released packages are compiled from source.
+
 ## Consumers (MduX and others)
 
 - `speclab_options` and `speclab_warnings` are linked **privately** (and wrapped in

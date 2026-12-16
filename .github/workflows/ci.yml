@@ -80,20 +80,6 @@ jobs:
       with:
         cmakeVersion: ${{ matrix.cmake-version || env.CMAKE_VERSION }}
 
-    - name: Cache CMake build
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        # Only ~/.cmake: a restored build/ keeps CMakeCache.txt's absolute cl.exe path, which stops
-        # existing whenever the runner image updates its MSVC toolset ("is not a full path to an
-        # existing compiler tool"), and the key below does not change with the image.
-        path: ~/.cmake
-        # matrix.os is part of the key: windows-2022 and windows-latest ship different Visual
-        # Studio versions, and a build/ directory restored from one records the other's cl.exe
-        # path in CMakeCache.txt ("is not a full path to an existing compiler tool").
-        key: ${{ matrix.os }}-cmake-${{ matrix.arch }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
-        restore-keys: |
-          ${{ matrix.os }}-cmake-${{ matrix.arch }}-
-
     # Ninja, not "Visual Studio 17 2022". The VS generator does not drive CMake's `import std`
     # support - it is the documented cause of the "could not find module 'std'" failures in this
     # project's own troubleshooting notes, and MduX builds MSVC through Ninja for the same
@@ -113,6 +99,10 @@ jobs:
 
     - name: Build SpecLab
       run: cmake --build build --parallel
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # One CTest entry per self-test scenario (discovered from the binary with --list-tests), plus the
     # runMain command-line contract tests. --no-tests=error: an empty selection is a failure, not a pass.
@@ -224,6 +214,13 @@ jobs:
         ln -sf /usr/local/bin/gcc /usr/local/bin/gcc-${{ matrix.gcc-version }}
         ln -sf /usr/local/bin/g++ /usr/local/bin/g++-${{ matrix.gcc-version }}
 
+    # The compiler cache: cppmcache, which caches named modules. cmake/Cache.cmake picks it up.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: g++-${{ matrix.gcc-version }}
+        key: gcc-cmake${{ matrix.cmake-version }}
+
     - name: Configure CMake
       run: |
         cmake -B build \
@@ -236,6 +233,10 @@ jobs:
 
     - name: Build SpecLab
       run: cmake --build build --parallel
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # One CTest entry per self-test scenario (discovered from the binary with --list-tests), plus the
     # runMain command-line contract tests. --no-tests=error: an empty selection is a failure, not a pass.
@@ -338,18 +339,28 @@ jobs:
         find /usr/lib/llvm-${{ matrix.llvm }} -name 'libc++.modules.json' | grep . \
           || { echo "::error::libc++-${{ matrix.llvm }}-dev ships no libc++.modules.json; import std cannot resolve."; exit 1; }
 
+    # The compiler cache: cppmcache, which caches named modules. cmake/Cache.cmake picks it up.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: /usr/lib/llvm-${{ matrix.llvm }}/bin/clang++
+        key: clang-cmake${{ matrix.cmake-version }}
+
     - name: Configure CMake
       run: |
         cmake -B build \
           -G Ninja \
           --toolchain cmake/toolchains/${{ matrix.toolchain }}.cmake \
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-          -DENABLE_CACHE=OFF \
           -DSPECLAB_BUILD_EXAMPLES=ON \
           -DSPECLAB_BUILD_TESTS=ON
 
     - name: Build SpecLab
       run: cmake --build build --parallel
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # One CTest entry per self-test scenario (discovered from the binary with --list-tests), plus the
     # runMain command-line contract tests. --no-tests=error: an empty selection is a failure, not a pass.
@@ -402,18 +413,28 @@ jobs:
       with:
         cmakeVersion: ${{ env.CMAKE_VERSION }}
 
+    # The compiler cache: cppmcache, which caches named modules. cmake/Cache.cmake picks it up.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: g++
+        key: tsan
+
     - name: Configure CMake
       run: |
         cmake -B build-tsan \
           -G Ninja \
           -DCMAKE_BUILD_TYPE=Debug \
-          -DENABLE_CACHE=OFF \
           -DENABLE_SANITIZER_THREAD=ON \
           -DSPECLAB_BUILD_EXAMPLES=OFF \
           -DSPECLAB_BUILD_TESTS=ON
 
     - name: Build SpecLab
       run: cmake --build build-tsan --parallel
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # halt_on_error=1: a reported race must fail the job rather than be printed and survived.
     - name: Run self-tests under ThreadSanitizer
@@ -502,18 +523,28 @@ jobs:
         fi
         echo "SPECLAB_LLVM_ROOT=$llvm_root" >> "$GITHUB_ENV"
 
+    # The compiler cache: cppmcache, which caches named modules. cmake/Cache.cmake picks it up.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: ${{ env.SPECLAB_LLVM_ROOT }}/bin/clang++
+        key: macos-${{ matrix.macos }}
+
     - name: Configure CMake
       run: |
         cmake -B build \
           -G Ninja \
           --toolchain cmake/toolchains/macos-arm64-llvm.cmake \
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-          -DENABLE_CACHE=OFF \
           -DSPECLAB_BUILD_EXAMPLES=ON \
           -DSPECLAB_BUILD_TESTS=ON
 
     - name: Build SpecLab
       run: cmake --build build --parallel
+
+    - name: Report compiler cache statistics
+      if: ${{ !cancelled() }}
+      run: cppmcache -s
 
     # One CTest entry per self-test scenario (discovered from the binary with --list-tests), plus the
     # runMain command-line contract tests. --no-tests=error: an empty selection is a failure, not a pass.
@@ -634,6 +665,7 @@ jobs:
         cmake -B build \
           -G Ninja \
           -DCMAKE_BUILD_TYPE=Debug \
+          -DENABLE_CACHE=OFF \
           -DSPECLAB_BUILD_EXAMPLES=ON \
           -DSPECLAB_BUILD_TESTS=OFF
         cmake --build build --parallel

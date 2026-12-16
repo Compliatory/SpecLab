@@ -375,6 +375,17 @@ Add `--toolchain cmake/toolchains/linux-clang-libcxx.cmake` (Linux Clang) or
 generators do not support C++ modules, and Ninja is the generator CI verifies on every platform.
 The Visual Studio generator works only with MSVC, through MSVC's own `std` module.
 
+### Compiler cache
+
+A top-level SpecLab build uses [cppmcache](https://github.com/ambroise-leclerc/cppmcache) when it
+is on the `PATH`: unlike ccache, it caches C++20 named modules. Install a binary from its
+[releases](https://github.com/ambroise-leclerc/cppmcache/releases); `cppmcache -s` shows the
+statistics. A launcher you set yourself (`CMAKE_CXX_COMPILER_LAUNCHER`) is left alone, and a
+project that adds SpecLab as a subproject keeps its own.
+
+With MSVC, the default debug format (`/Zi`) is not cached; add
+`-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded`.
+
 ### CMake options
 
 | Option | Default | Effect |
@@ -385,7 +396,8 @@ The Visual Studio generator works only with MSVC, through MSVC's own `std` modul
 | `ENABLE_SANITIZER_ADDRESS`, `…_UNDEFINED_BEHAVIOR`, `…_LEAK`, `…_THREAD`, `…_MEMORY` | `OFF` | Sanitizers (GCC/Clang) |
 | `ENABLE_COVERAGE` | `OFF` | `--coverage` (GCC/Clang) |
 | `ENABLE_CLANG_TIDY`, `ENABLE_CPPCHECK` | `OFF` | Static analysis during the build |
-| `ENABLE_CACHE` | `ON` | Use ccache/sccache if found |
+| `ENABLE_CACHE` | `ON` | Use a compiler cache if one is found (top-level builds only) |
+| `CACHE_OPTION` | `cppmcache` | Which cache: `cppmcache`, `ccache` or `sccache` |
 | `SPECLAB_PROJECT_VERSION` | release version | Version recorded in the package config |
 
 ## Current limitations

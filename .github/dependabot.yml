@@ -7,6 +7,9 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Pinned with the digests of its binaries: see .github/actions/setup-compiler-cache.
+      - dependency-name: ambroise-leclerc/cppmcache
     groups:
       actions:
         patterns: ["*"]

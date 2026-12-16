@@ -1,0 +1,34 @@
+name: Set up the compiler cache
+description: >
+  Installs cppmcache with its project's setup action, which checks the archive against the digests
+  pinned here before running anything from it, restores the cache develop saved, and saves it at
+  the end of a successful job on develop only.
+
+inputs:
+  compiler:
+    description: The compiler the job builds with; its version is part of the cache key.
+    required: true
+  key:
+    description: >
+      What tells this job's cache apart from another job's with the same compiler. The cache is
+      restored by prefix, so no job's key may be a prefix of another's.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # A change of version is a change of the commit, the version and these digests together, which
+    # is why Dependabot is told to leave this action alone.
+    - uses: ambroise-leclerc/cppmcache@f5257332b8b1dd3b8d12bcce53b755c6956f606c # v0.7.0
+      with:
+        version: 0.7.0
+        sha256sums: |
+          ce61c89a2668ac028ca5fe4f700519997721a3dd05652e2f603096b1436fa659  cppmcache-0.7.0-linux-x86_64.tar.gz
+          b7a8cb85865400378341a37bcef311b9b2e3719962f713ee54771965857eac93  cppmcache-0.7.0-macos-arm64.tar.gz
+          2b1bbc95f151979542857624bcff0f3ad476421c16ef0e340bbd5aeb0cc8f943  cppmcache-0.7.0-windows-x86_64.zip
+        # Pull requests restore what develop saved and save nothing: one branch cannot seed
+        # another's objects.
+        save: develop
+        max-size: 500M
+        compiler: ${{ inputs.compiler }}
+        cache-key: ${{ inputs.key }}

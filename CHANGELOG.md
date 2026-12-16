@@ -14,7 +14,13 @@ happened once, to v0.1.0 (see below).
 - `cmake/toolchains/linux-clang-libcxx.cmake`, for Clang 23 by default.
   `linux-clang21-libcxx.cmake` still works.
 
+- A top-level build uses [cppmcache](https://github.com/ambroise-leclerc/cppmcache) as its compiler
+  cache when it is installed, and the build-and-test jobs of CI do.
+
 ### Changed
+- ccache is no longer used unless `CACHE_OPTION=ccache` asks for it: it does not support C++20
+  named modules. A build directory configured before this keeps `CACHE_OPTION=ccache`.
+- SpecLab no longer sets a compiler launcher when it is a subproject, or when one is already set.
 - CI builds with CMake 4.3.6, and with Clang 23 as well as Clang 21 on Linux and macOS.
 - The macOS toolchain file prefers Homebrew's newest LLVM over `llvm@21`, whose libc++ does not
   compile against the newest macOS SDKs.
