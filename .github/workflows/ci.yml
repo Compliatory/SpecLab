@@ -22,12 +22,11 @@ permissions:
   actions: read
 
 env:
-  # Pinned, not 'latest'. CMakeLists.txt selects CMAKE_EXPERIMENTAL_CXX_IMPORT_STD per CMake
-  # series (4.0-4.2, 4.3, 4.4) and refuses any series it has not been qualified against, so a
-  # floating version would turn CI red the day a new series ships. 4.1.1 is the version MduX's
-  # GCC and MSVC legs pin; the linux-gcc matrix below also covers 4.3.1 (MduX's Clang and macOS
-  # legs) and 4.4.3 (the newest qualified series). Keep these in step with MduX.
-  CMAKE_VERSION: '4.1.1'
+  # Pinned, not 'latest'. CMakeLists.txt refuses a CMake series it has not been qualified against,
+  # so a floating version would turn CI red the day a new series ships. 4.3.6 is what MduX's jobs
+  # use; the linux-gcc matrix also covers 4.1.1, 4.4.3 and 4.5.1, and the Windows and Clang
+  # matrices have a 4.5.1 leg each. Keep these in step with MduX.
+  CMAKE_VERSION: '4.3.6'
   BUILD_TYPE: Release
 
 jobs:
@@ -35,7 +34,7 @@ jobs:
   # Windows MSVC Builds (Primary Medical Device Platform)
   # ============================================================================
   windows-msvc:
-    name: Windows MSVC (${{ matrix.os }}, ${{ matrix.arch }})
+    name: Windows MSVC (${{ matrix.os }}, ${{ matrix.arch }}${{ matrix.cmake-version && format(', CMake {0}', matrix.cmake-version) || '' }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -54,6 +53,11 @@ jobs:
           - os: windows-latest
             arch: x64
             vsversion: ''
+          # CMake 4.5 provides `import std` without the experimental gate; this leg covers MSVC on it.
+          - os: windows-latest
+            arch: x64
+            vsversion: ''
+            cmake-version: '4.5.1'
 
     steps:
     - name: Checkout code
@@ -74,7 +78,7 @@ jobs:
     - name: Install CMake and Ninja
       uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
-        cmakeVersion: ${{ env.CMAKE_VERSION }}
+        cmakeVersion: ${{ matrix.cmake-version || env.CMAKE_VERSION }}
 
     - name: Cache CMake build
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -134,14 +138,14 @@ jobs:
         # naming a compiler version the build never ran is worse than no record at all.
         echo "- Compiler: MSVC (VS toolset $env:VSCMD_VER)" >> compliance-report.md
         echo "- Generator: Ninja" >> compliance-report.md
-        echo "- CMake: ${{ env.CMAKE_VERSION }}" >> compliance-report.md
+        echo "- CMake: ${{ matrix.cmake-version || env.CMAKE_VERSION }}" >> compliance-report.md
         echo "- Build Type: ${{ env.BUILD_TYPE }}" >> compliance-report.md
         echo "- Standards: IEC 62304, ISO 13485, ISO 14971" >> compliance-report.md
 
     - name: Upload compliance artifacts
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: windows-msvc-${{ matrix.os }}-${{ matrix.arch }}-compliance
+        name: windows-msvc-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.cmake-version && format('-cmake{0}', matrix.cmake-version) || '' }}-compliance
         path: |
           compliance-report.md
           build/examples/*.exe
@@ -174,19 +178,17 @@ jobs:
           #
           # 16.1.0, not 16.2.0: see issue #17 - GCC 16.2.0 corrupts this tree's module BMIs.
           #
-          # One leg per qualified CMake `import std` gate (4.0-4.2, 4.3, 4.4), because each
-          # series uses a different CMAKE_EXPERIMENTAL_CXX_IMPORT_STD value and a wrong one fails
-          # only on that series. The 4.1.1 leg is the one whose artifacts feed the compliance job.
-          #
-          # 4.4.2 rather than 4.4.3: 4.4.2 is the newest release in the pinned get-cmake's catalog
-          # ("Cannot match '4.4.3' with any version in the catalog"), and the gate UUID is the same
-          # across the whole 4.4 series. Move to a newer 4.4.x with the get-cmake pin that lists it.
+          # One leg per qualified CMake series: 4.0-4.2, 4.3 and 4.4 each have their own
+          # CMAKE_EXPERIMENTAL_CXX_IMPORT_STD value, and a wrong one fails only on that series;
+          # 4.5 has no gate. The 4.3.6 leg is the one whose artifacts feed the compliance job.
           - gcc-version: "16.1.0"
             cmake-version: "4.1.1"
           - gcc-version: "16.1.0"
-            cmake-version: "4.3.1"
+            cmake-version: "4.3.6"
           - gcc-version: "16.1.0"
-            cmake-version: "4.4.2"
+            cmake-version: "4.4.3"
+          - gcc-version: "16.1.0"
+            cmake-version: "4.5.1"
 
     steps:
     - name: Checkout code
@@ -261,25 +263,33 @@ jobs:
           build/examples/pulse_oximeter_example
 
   # ============================================================================
-  # Linux Clang Builds (Clang 21 + libc++)
+  # Linux Clang Builds (libc++)
   #
   # This job used to be commented out, on the grounds that Clang had no verified way to get a std
   # module. The way exists and MduX has used it on every push since its #246: select libc++ and
-  # point CMake at libc++'s own libc++.modules.json. cmake/toolchains/linux-clang21-libcxx.cmake
+  # point CMake at libc++'s own libc++.modules.json. cmake/toolchains/linux-clang-libcxx.cmake
   # does both, and this job builds through it - the same setup MduX builds SpecLab with, so a
   # Clang regression here shows up in SpecLab's CI rather than first in a consumer's.
   #
   # No hand-rolled std.pcm, no Clang header-module flags: see the Clang note in CMakeLists.txt.
   # ============================================================================
   linux-clang:
-    name: Linux Clang 21 libc++ (CMake ${{ matrix.cmake-version }})
+    name: Linux Clang ${{ matrix.llvm }} libc++ (CMake ${{ matrix.cmake-version }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          # 4.3.1 is what MduX's Clang legs (Linux and macOS) use.
-          - cmake-version: "4.3.1"
+          # 23 with 4.3.6 is what MduX builds with; 21 is what cppmcache builds SpecLab with.
+          - llvm: "23"
+            cmake-version: "4.3.6"
+            toolchain: linux-clang-libcxx
+          - llvm: "23"
+            cmake-version: "4.5.1"
+            toolchain: linux-clang-libcxx
+          - llvm: "21"
+            cmake-version: "4.3.6"
+            toolchain: linux-clang21-libcxx
 
     steps:
     - name: Checkout code
@@ -294,7 +304,7 @@ jobs:
       with:
         cmakeVersion: ${{ matrix.cmake-version }}
 
-    - name: Install LLVM/Clang 21 and libc++
+    - name: Install LLVM/Clang ${{ matrix.llvm }} and libc++
       run: |
         set -euo pipefail
         # Key scoped to the LLVM repository with signed-by (not apt-key, which would trust it for
@@ -308,31 +318,31 @@ jobs:
         gpg --dearmor < /tmp/llvm-snapshot.asc > /tmp/llvm.gpg
         sudo install -m 0644 /tmp/llvm.gpg /etc/apt/keyrings/llvm.gpg
         codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
-        echo "deb [signed-by=/etc/apt/keyrings/llvm.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-21 main" \
-          | sudo tee /etc/apt/sources.list.d/llvm-toolchain-21.list
+        echo "deb [signed-by=/etc/apt/keyrings/llvm.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-${{ matrix.llvm }} main" \
+          | sudo tee /etc/apt/sources.list.d/llvm-toolchain-${{ matrix.llvm }}.list
         sudo apt-get update
-        sudo apt-get install -y ninja-build clang-21 llvm-21 libc++-21-dev libc++abi-21-dev
+        sudo apt-get install -y ninja-build clang-${{ matrix.llvm }} llvm-${{ matrix.llvm }} libc++-${{ matrix.llvm }}-dev libc++abi-${{ matrix.llvm }}-dev
 
-    # Checks the binary the toolchain file uses (/usr/lib/llvm-21/bin), not whatever `clang` is on
+    # Checks the binary the toolchain file uses (/usr/lib/llvm-${{ matrix.llvm }}/bin), not whatever `clang` is on
     # PATH - the runner image ships its own, older Clang there.
-    - name: Verify Clang 21 and the libc++ module manifest
+    - name: Verify Clang ${{ matrix.llvm }} and the libc++ module manifest
       run: |
         set -euo pipefail
-        clangxx=/usr/lib/llvm-21/bin/clang++
+        clangxx=/usr/lib/llvm-${{ matrix.llvm }}/bin/clang++
         "$clangxx" --version
         major="$("$clangxx" --version | sed -n 's/.*clang version \([0-9]*\).*/\1/p' | head -1)"
-        if [ "$major" != "21" ]; then
-          echo "::error::${clangxx} reports major version ${major}, expected 21."
+        if [ "$major" != "${{ matrix.llvm }}" ]; then
+          echo "::error::${clangxx} reports major version ${major}, expected ${{ matrix.llvm }}."
           exit 1
         fi
-        find /usr/lib/llvm-21 -name 'libc++.modules.json' | grep . \
-          || { echo "::error::libc++-21-dev ships no libc++.modules.json; import std cannot resolve."; exit 1; }
+        find /usr/lib/llvm-${{ matrix.llvm }} -name 'libc++.modules.json' | grep . \
+          || { echo "::error::libc++-${{ matrix.llvm }}-dev ships no libc++.modules.json; import std cannot resolve."; exit 1; }
 
     - name: Configure CMake
       run: |
         cmake -B build \
           -G Ninja \
-          --toolchain cmake/toolchains/linux-clang21-libcxx.cmake \
+          --toolchain cmake/toolchains/${{ matrix.toolchain }}.cmake \
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
           -DENABLE_CACHE=OFF \
           -DSPECLAB_BUILD_EXAMPLES=ON \
@@ -415,17 +425,28 @@ jobs:
       run: ctest --test-dir build-tsan --output-on-failure --no-tests=error
 
   # ============================================================================
-  # macOS Apple Silicon (upstream Clang 21.1.8 + libc++)
+  # macOS Apple Silicon (upstream Clang + libc++)
   #
-  # The configuration MduX verified for macOS (its ADR-013) and builds SpecLab with: arm64, upstream
-  # LLVM/Clang 21.1.8 from Homebrew's llvm@21, libc++, CMake 4.3.1, Ninja. AppleClang is refused by
-  # CMakeLists.txt because it has no `import std` module surface.
+  # arm64, upstream LLVM/Clang, libc++, Ninja: the configuration MduX verifies for macOS (its
+  # ADR-013). The macOS 26 leg is MduX's: LLVM 23.1.6 and CMake 4.3.6. Homebrew has no `llvm@23`
+  # formula yet and the unversioned one moves, so that leg installs the 23.1.6 bottle by digest, as
+  # MduX does. The macOS 15 leg keeps Clang 21, which cppmcache builds SpecLab with. AppleClang is
+  # refused by CMakeLists.txt because it has no `import std` module surface.
   # ============================================================================
   macos-arm64:
-    name: macOS 15 arm64 (Clang 21.1.8, libc++)
-    # Explicitly the arm64 image; macos-latest can change architecture and toolchain independently
-    # of this verified target.
-    runs-on: macos-15
+    name: macOS ${{ matrix.macos }} arm64 (Clang ${{ matrix.llvm-version }}, libc++)
+    # Explicit arm64 images; macos-latest can change architecture and toolchain independently of
+    # these verified targets.
+    runs-on: macos-${{ matrix.macos }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - macos: "15"
+            llvm-version: "21.1.8"
+          - macos: "26"
+            llvm-version: "23.1.6"
+            bottle-sha256: e8479b14cf92f2c1092ef31531a89b8c9b88e97207e3b80e330f2037e594963b
 
     steps:
     - name: Checkout code
@@ -435,22 +456,48 @@ jobs:
         # No step pushes or otherwise authenticates to git; do not leave the token in .git/config.
         persist-credentials: false
 
-    - name: Install CMake 4.3.1
+    - name: Install CMake ${{ env.CMAKE_VERSION }}
       uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
-        cmakeVersion: "4.3.1"
+        cmakeVersion: ${{ env.CMAKE_VERSION }}
 
-    - name: Install upstream LLVM 21 and verify the exact version
+    - name: Install upstream LLVM ${{ matrix.llvm-version }} and verify the exact version
       shell: bash
+      env:
+        LLVM_VERSION: ${{ matrix.llvm-version }}
+        LLVM_BOTTLE_SHA256: ${{ matrix.bottle-sha256 }}
+        # z3 5.4.2 for arm64 Tahoe. The LLVM bottle loads libz3.5.4.dylib, and Homebrew's z3 has
+        # since moved to 5.5.
+        Z3_BOTTLE_SHA256: 4539d1f215fbe20c08d4c72c1e55d45d20bafbda49d767b043c41b865698b1c0
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+        HOMEBREW_NO_INSTALL_UPGRADE: '1'
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
       run: |
         set -euo pipefail
         test "$(uname -m)" = "arm64"
-        brew install llvm@21 ninja
-        llvm_root="$(brew --prefix llvm@21)"
+        if [ -z "$LLVM_BOTTLE_SHA256" ]; then
+          brew install llvm@21 ninja
+          llvm_root="$(brew --prefix llvm@21)"
+        else
+          brew install ninja zstd z3
+          bottle="$RUNNER_TEMP/llvm--${LLVM_VERSION}.arm64_tahoe.bottle.tar.gz"
+          curl -fsSL --retry 3 -H 'Authorization: Bearer QQ==' -o "$bottle" \
+            "https://ghcr.io/v2/homebrew/core/llvm/blobs/sha256:${LLVM_BOTTLE_SHA256}"
+          echo "${LLVM_BOTTLE_SHA256}  ${bottle}" | shasum -a 256 -c -
+          brew install "$bottle"
+          llvm_root="$(brew --prefix)/opt/llvm"
+          z3="$RUNNER_TEMP/z3.bottle.tar.gz"
+          curl -fsSL --retry 3 -H 'Authorization: Bearer QQ==' -o "$z3" \
+            "https://ghcr.io/v2/homebrew/core/z3/blobs/sha256:${Z3_BOTTLE_SHA256}"
+          echo "${Z3_BOTTLE_SHA256}  ${z3}" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/z3"
+          tar -xzf "$z3" -C "$RUNNER_TEMP/z3"
+          cp "$RUNNER_TEMP"/z3/z3/*/lib/libz3.5.4.dylib "$(brew --prefix z3)/lib/"
+        fi
         "$llvm_root/bin/clang++" --version
         version="$("$llvm_root/bin/clang++" --version | sed -n 's/.*clang version \([0-9.]*\).*/\1/p' | head -1)"
-        if [ "$version" != "21.1.8" ]; then
-          echo "::error::llvm@21 provides clang ${version}; the verified macOS compiler is 21.1.8."
+        if [ "$version" != "$LLVM_VERSION" ]; then
+          echo "::error::${llvm_root} provides clang ${version}; this leg verifies ${LLVM_VERSION}."
           exit 1
         fi
         echo "SPECLAB_LLVM_ROOT=$llvm_root" >> "$GITHUB_ENV"
@@ -522,8 +569,8 @@ jobs:
         echo "## Platform Coverage" >> iec62304-compliance.md
         echo "- ✅ Windows MSVC (Primary platform)" >> iec62304-compliance.md
         echo "- ✅ Linux GCC (Development platform)" >> iec62304-compliance.md
-        echo "- ✅ Linux Clang 21 + libc++" >> iec62304-compliance.md
-        echo "- ✅ macOS Apple Silicon, Clang 21.1.8 + libc++" >> iec62304-compliance.md
+        echo "- ✅ Linux Clang 21 and 23 + libc++" >> iec62304-compliance.md
+        echo "- ✅ macOS Apple Silicon, Clang 21.1.8 and 23.1.6 + libc++" >> iec62304-compliance.md
         echo "" >> iec62304-compliance.md
         echo "## Standards Compliance" >> iec62304-compliance.md
         echo "- IEC 62304: Medical device software lifecycle processes" >> iec62304-compliance.md

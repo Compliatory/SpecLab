@@ -1,4 +1,4 @@
-# macOS toolchain: Apple Silicon, upstream LLVM/Clang 21 with libc++, for C++23 modules and
+# macOS toolchain: Apple Silicon, upstream LLVM/Clang with libc++, for C++23 modules and
 # `import std`.
 #
 # Adapted from MduX's cmake/toolchains/macos-arm64-llvm.cmake (MduX ADR-013), which is the macOS
@@ -7,13 +7,12 @@
 # libc++'s own `libc++.modules.json`, as on Linux.
 #
 # Usage:
-#   brew install llvm@21 ninja
+#   brew install llvm ninja      (CI also verifies llvm@21 on macOS 15)
 #   cmake -B build -G Ninja --toolchain cmake/toolchains/macos-arm64-llvm.cmake
 # Override the LLVM installation with SPECLAB_LLVM_ROOT.
 #
-# Unlike MduX's file, this one does not pin CMake to exactly 4.3.1. SpecLab is a library, its root
-# CMakeLists.txt already gates the supported CMake series for `import std`, and CI builds macOS with
-# 4.3.1.
+# Unlike MduX's file, this one pins neither CMake nor Clang exactly. SpecLab is a library, and its
+# root CMakeLists.txt already gates the supported CMake series for `import std`.
 if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     message(FATAL_ERROR "The macos-arm64-llvm toolchain is only valid on macOS hosts.")
 endif()
@@ -27,9 +26,10 @@ set(_speclab_llvm_root "$ENV{SPECLAB_LLVM_ROOT}")
 if(NOT _speclab_llvm_root)
     find_program(_speclab_brew brew PATHS /opt/homebrew/bin NO_DEFAULT_PATH)
     if(_speclab_brew)
-        # `llvm@21` before `llvm`: it is the formula CI installs and it stays on the verified major
-        # version, whereas unversioned `llvm` follows whatever Homebrew's current LLVM is.
-        foreach(_speclab_brew_formula llvm@21 llvm)
+        # Newest first: llvm@21's libc++ does not compile against the newest macOS SDKs
+        # (`INFINITY` and `NAN` are undeclared in <complex>). `llvm@23` exists once Homebrew's
+        # unversioned `llvm` moves past 23.
+        foreach(_speclab_brew_formula llvm@23 llvm llvm@21)
             execute_process(
                 COMMAND "${_speclab_brew}" --prefix ${_speclab_brew_formula}
                 RESULT_VARIABLE _speclab_brew_result
@@ -46,8 +46,7 @@ if(NOT _speclab_llvm_root)
 endif()
 if(NOT _speclab_llvm_root OR NOT IS_DIRECTORY "${_speclab_llvm_root}")
     message(FATAL_ERROR
-        "No upstream LLVM installation found. Set SPECLAB_LLVM_ROOT, or install the formula CI "
-        "uses: brew install llvm@21.")
+        "No upstream LLVM installation found. Set SPECLAB_LLVM_ROOT, or: brew install llvm.")
 endif()
 
 set(CMAKE_C_COMPILER "${_speclab_llvm_root}/bin/clang" CACHE FILEPATH "" FORCE)
@@ -116,7 +115,7 @@ elseif(NOT DEFINED CMAKE_CXX_STDLIB_MODULES_JSON
     if(_speclab_libcxx_modules_json_count EQUAL 0)
         message(FATAL_ERROR
             "No libc++.modules.json under '${_speclab_llvm_root}'. Without that manifest `import std` "
-            "cannot resolve for libc++; use Homebrew's llvm@21 or set CMAKE_CXX_STDLIB_MODULES_JSON.")
+            "cannot resolve for libc++; use Homebrew's llvm or set CMAKE_CXX_STDLIB_MODULES_JSON.")
     endif()
     list(GET _speclab_libcxx_modules_json 0 _speclab_libcxx_modules_json_first)
     if(_speclab_libcxx_modules_json_count GREATER 1)

@@ -1,26 +1,29 @@
 cmake_minimum_required(VERSION 4.0.0)
 
-# CRITICAL: `import std` is gated behind an experimental UUID that CMake rotates between release
-# series. It must be set before project(), because the gate is read during compiler detection.
-# Set it unconditionally: it cannot be guarded on CMAKE_CXX_COMPILER_ID, which is populated by
-# that same detection inside project(), so before that call any if/elseif on it takes the else
-# branch - which is how this once disabled `import std` for every compiler, MSVC included.
+# CRITICAL: up to CMake 4.4, `import std` is gated behind an experimental UUID that CMake rotates
+# between release series. It must be set before project(), because the gate is read during compiler
+# detection. It cannot be guarded on CMAKE_CXX_COMPILER_ID, which is populated by that same
+# detection inside project(), so before that call any if/elseif on it takes the else branch - which
+# is how this once disabled `import std` for every compiler, MSVC included.
 #
-# Values are copied from Help/dev/experimental.rst of each CMake release. A series not listed
-# here is refused rather than guessed: CMake rejects an unknown value ("set to incorrect value"),
-# silently stops synthesising the std module, and the build then collapses into hundreds of
-# "could not find module 'std'" errors that say nothing about the actual cause.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.5")
+# From CMake 4.5, `import std` is an ordinary feature: there is no gate, and every target that is
+# scanned for modules can import std.
+#
+# The UUIDs are copied from Help/dev/experimental.rst of each CMake release. A series newer than the
+# last one that built SpecLab is refused rather than guessed.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.6")
     message(FATAL_ERROR
         "CMake ${CMAKE_VERSION} has not been qualified for SpecLab's `import std` support. "
-        "Use a 4.0-4.4 release, or add this series' CMAKE_EXPERIMENTAL_CXX_IMPORT_STD value "
-        "(Help/dev/experimental.rst) to the root CMakeLists.txt.")
-elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
-    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
-elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "4.3")
-    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "451f2fe2-a8a2-47c3-bc32-94786d8fc91b")
-else()
-    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "d0edc3af-4c50-42ea-a356-e2862fe7a444")
+        "Use a 4.0-4.5 release, or build SpecLab with this series and raise the ceiling in the "
+        "root CMakeLists.txt.")
+elseif(CMAKE_VERSION VERSION_LESS "4.5")
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
+        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
+    elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "4.3")
+        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "451f2fe2-a8a2-47c3-bc32-94786d8fc91b")
+    else()
+        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "d0edc3af-4c50-42ea-a356-e2862fe7a444")
+    endif()
 endif()
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,7 +45,6 @@ elseif(NOT DEFINED SPECLAB_PROJECT_VERSION)
 endif()
 project(speclab VERSION ${SPECLAB_PROJECT_VERSION} DESCRIPTION "Modern C++23 Modules Testing Framework for Medical Devices" HOMEPAGE_URL "https://github.com/Compliatory/speclab" LANGUAGES CXX)
 
-message(STATUS "CMAKE_EXPERIMENTAL_CXX_IMPORT_STD: ${CMAKE_EXPERIMENTAL_CXX_IMPORT_STD}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 
 # Compiler version requirements for C++23 modules support.
@@ -70,7 +72,7 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
     message(FATAL_ERROR
         "AppleClang is not supported: it does not provide the C++23 `import std` module this build "
         "needs. On macOS use upstream LLVM/Clang with libc++: "
-        "--toolchain cmake/toolchains/macos-arm64-llvm.cmake (brew install llvm@21).")
+        "--toolchain cmake/toolchains/macos-arm64-llvm.cmake (brew install llvm).")
 else()
     message(WARNING "Unsupported compiler: ${CMAKE_CXX_COMPILER_ID}. SpecLab requires MSVC 17.14+, GCC 16.1+, or Clang 20+ for C++23 modules support.")
 endif()
@@ -101,9 +103,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
             "SpecLab on macOS requires upstream LLVM/Clang with libc++ "
             "(--toolchain cmake/toolchains/macos-arm64-llvm.cmake); found ${CMAKE_CXX_COMPILER_ID}.")
     endif()
-    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.1.8")
+    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "23.1.6"
+       AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.1.8")
         message(WARNING
-            "SpecLab's verified macOS compiler is upstream Clang 21.1.8 (what CI and MduX use); "
+            "SpecLab's verified macOS compilers are upstream Clang 23.1.6 (what MduX uses) and 21.1.8; "
             "found ${CMAKE_CXX_COMPILER_VERSION}. This combination is not tested.")
     endif()
 endif()
@@ -117,7 +120,11 @@ endif()
 # module is available). The previous check, `if(TARGET __CMAKE::CXX23)`, tested an internal
 # target name: CMake 4.3 no longer creates it at configure time, so that check reported a
 # working toolchain as broken.
-if(23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
+# CMake 4.5 removed that variable along with the gate; there, a toolchain that cannot provide the
+# std module is reported by CMake itself.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.5")
+    message(STATUS "import std: provided by CMake ${CMAKE_VERSION}")
+elseif(23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD)
     message(STATUS "import std available for C++23")
 else()
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
@@ -127,7 +134,7 @@ else()
                             "(CMAKE_CXX_COMPILER_IMPORT_STD='${CMAKE_CXX_COMPILER_IMPORT_STD}'), and there is no "
                             "fallback path. Usual causes: CMake rejected CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "
                             "(\"set to incorrect value\"), the generator is not Ninja, or - for Clang - CMake "
-                            "could not find libc++.modules.json (see cmake/toolchains/linux-clang21-libcxx.cmake).")
+                            "could not find libc++.modules.json (see cmake/toolchains/linux-clang-libcxx.cmake).")
     else()
         message(WARNING "import std NOT available - import std; will not work")
     endif()
@@ -155,7 +162,7 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     # Deliberately empty. Clang uses the std module CMake synthesises from
     # CMAKE_EXPERIMENTAL_CXX_IMPORT_STD (CXX_MODULE_STD, above) and nothing else. That module
     # comes from libc++'s libc++.modules.json, so a Clang build must select libc++; the
-    # toolchain file cmake/toolchains/linux-clang21-libcxx.cmake does that and is what CI uses.
+    # toolchain file cmake/toolchains/linux-clang-libcxx.cmake does that and is what CI uses.
     #
     # This block used to add -fmodules -fbuiltin-module-map -fimplicit-module-maps, which
     # enable Clang *header* modules (Clang modules / module maps) - a different feature from

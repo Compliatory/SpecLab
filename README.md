@@ -3,13 +3,13 @@
 ![Status](https://img.shields.io/badge/status-experimental-orange)
 [![Version](https://img.shields.io/github/v/tag/Compliatory/SpecLab?label=version)](https://github.com/Compliatory/SpecLab/releases)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23%20modules-blue.svg)](https://en.cppreference.com/w/cpp/compiler_support)
-[![CMake](https://img.shields.io/badge/CMake-4.0%E2%80%934.4-green.svg)](https://cmake.org/)
+[![CMake](https://img.shields.io/badge/CMake-4.0%E2%80%934.5-green.svg)](https://cmake.org/)
 [![License: EUPL-1.2](https://img.shields.io/badge/License-EUPL--1.2-blue)](LICENSE)
 
 [![Windows MSVC](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=Windows%20MSVC%20%28windows-latest%2C%20x64%29&label=Windows%20MSVC)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
-[![Linux GCC 16.1](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=Linux%20GCC%2016.1.0%20%28CMake%204.1.1%29&label=Linux%20GCC%2016.1)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
-[![Linux Clang 21](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=Linux%20Clang%2021%20libc%2B%2B%20%28CMake%204.3.1%29&label=Linux%20Clang%2021)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
-[![macOS Apple Silicon](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=macOS%2015%20arm64%20%28Clang%2021.1.8%2C%20libc%2B%2B%29&label=macOS%20Apple%20Silicon)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![Linux GCC 16.1](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=Linux%20GCC%2016.1.0%20%28CMake%204.3.6%29&label=Linux%20GCC%2016.1)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![Linux Clang 23](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=Linux%20Clang%2023%20libc%2B%2B%20%28CMake%204.3.6%29&label=Linux%20Clang%2023)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![macOS Apple Silicon](https://img.shields.io/github/check-runs/Compliatory/SpecLab/develop?nameFilter=macOS%2026%20arm64%20%28Clang%2023.1.6%2C%20libc%2B%2B%29&label=macOS%20Apple%20Silicon)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml?query=branch%3Adevelop)
 
 [![CI/CD](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Compliatory/SpecLab/actions/workflows/ci.yml)
 [![Medical Device Validation](https://github.com/Compliatory/SpecLab/actions/workflows/medical-validation.yml/badge.svg?branch=develop)](https://github.com/Compliatory/SpecLab/actions/workflows/medical-validation.yml)
@@ -36,10 +36,11 @@ push and pull request.
 
 | Platform | Compiler and standard library | CMake in CI | Configure with |
 |---|---|---|---|
-| Windows x64 / x86 | MSVC 17.10+ (`windows-2022`, `windows-latest`) | 4.1.1 | `-G Ninja` from a Developer prompt |
-| Linux x64 | GCC 16.1.0, libstdc++ | 4.1.1, 4.3.1, 4.4.2 | `-G Ninja` |
-| Linux x64 | Clang 21, libc++ | 4.3.1 | `--toolchain cmake/toolchains/linux-clang21-libcxx.cmake` |
-| macOS Apple Silicon | upstream Clang 21.1.8, libc++ (`brew install llvm@21`) | 4.3.1 | `--toolchain cmake/toolchains/macos-arm64-llvm.cmake` |
+| Windows x64 / x86 | MSVC 17.10+ (`windows-2022`, `windows-latest`) | 4.3.6, 4.5.1 | `-G Ninja` from a Developer prompt |
+| Linux x64 | GCC 16.1.0, libstdc++ | 4.1.1, 4.3.6, 4.4.3, 4.5.1 | `-G Ninja` |
+| Linux x64 | Clang 23, libc++ | 4.3.6, 4.5.1 | `--toolchain cmake/toolchains/linux-clang-libcxx.cmake` |
+| Linux x64 | Clang 21, libc++ | 4.3.6 | `--toolchain cmake/toolchains/linux-clang21-libcxx.cmake` |
+| macOS Apple Silicon | upstream Clang 23.1.6 (macOS 26) and 21.1.8 (macOS 15), libc++ (`brew install llvm`) | 4.3.6 | `--toolchain cmake/toolchains/macos-arm64-llvm.cmake` |
 
 Unsupported, and refused at configure time:
 - **GCC 15** fails on libstdc++'s `std` module ([#9](https://github.com/Compliatory/SpecLab/issues/9)).
@@ -47,7 +48,7 @@ Unsupported, and refused at configure time:
 - **AppleClang** has no `import std` module.
 - **macOS x86_64 or universal (`arm64;x86_64`) targets** have never been tested. The check uses
   `CMAKE_OSX_ARCHITECTURES` when it is set.
-- **CMake 4.5+** is refused until its `import std` gate has been qualified.
+- **CMake 4.6+** is refused until a build has qualified it.
 
 Clang needs libc++, because libc++ is the standard library whose `std` module CMake knows how to
 build. The toolchain files select it and point CMake at `libc++.modules.json`.
@@ -348,6 +349,7 @@ After `cmake --install`, use `find_package(speclab CONFIG REQUIRED)` and the sam
 `speclab::speclab` target. Either way:
 - **Your project must enable `import std` itself.** Set `CMAKE_EXPERIMENTAL_CXX_IMPORT_STD` before
   `project()`, to the value for your CMake series, as SpecLab's root `CMakeLists.txt` does.
+  CMake 4.5 needs neither that value nor `CXX_MODULE_STD`.
 - **SpecLab's own build settings stay out of your targets:** warnings, `-Werror`, definitions and
   cache entries.
 - **In a sanitizer build, `-fsanitize=…` does reach your targets, on purpose.** Code that imports
@@ -368,7 +370,7 @@ ctest --test-dir build --output-on-failure
 `ctest` runs the self-tests: one entry per scenario of `speclab_selftests`, plus the `contract.*`
 tests of `runMain`'s command line. CI runs them on every platform.
 
-Add `--toolchain cmake/toolchains/linux-clang21-libcxx.cmake` (Linux Clang) or
+Add `--toolchain cmake/toolchains/linux-clang-libcxx.cmake` (Linux Clang) or
 `--toolchain cmake/toolchains/macos-arm64-llvm.cmake` (macOS) as needed. Use Ninja. Makefile
 generators do not support C++ modules, and Ninja is the generator CI verifies on every platform.
 The Visual Studio generator works only with MSVC, through MSVC's own `std` module.
