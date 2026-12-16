@@ -16,9 +16,10 @@ if(NOT ENABLE_CACHE)
   return()
 endif()
 
-# -DCMAKE_CXX_COMPILER_LAUNCHER, or the environment variable of the same name, wins.
-if(CMAKE_CXX_COMPILER_LAUNCHER)
-  message(STATUS "Compiler launcher already set, leaving it: ${CMAKE_CXX_COMPILER_LAUNCHER}")
+# -DCMAKE_CXX_COMPILER_LAUNCHER, or the environment variable of the same name, wins, including an
+# empty value given to ask for no launcher.
+if(DEFINED CMAKE_CXX_COMPILER_LAUNCHER)
+  message(STATUS "Compiler launcher already set, leaving it: [${CMAKE_CXX_COMPILER_LAUNCHER}]")
   return()
 endif()
 
