@@ -7,13 +7,15 @@ a release is a new patch release. Consumers such as MduX pin SpecLab by commit S
 name as documentation, and a tag that moves would silently change what that name refers to. That
 happened once, to v0.1.0 (see below).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-16
+
+A minor release of the build tooling. No source of the library changed, so code that compiled
+against 0.4.0 compiles unchanged. Build behaviour does change for a top-level build: see *Changed*.
 
 ### Added
 - CMake 4.5 is supported. It provides `import std` without the experimental gate.
 - `cmake/toolchains/linux-clang-libcxx.cmake`, for Clang 23 by default.
   `linux-clang21-libcxx.cmake` still works.
-
 - A top-level build uses [cppmcache](https://github.com/ambroise-leclerc/cppmcache) as its compiler
   cache when it is installed, and the build-and-test jobs of CI do.
 

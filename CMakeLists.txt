@@ -37,7 +37,7 @@ include(cmake/PreventInSourceBuilds.cmake)
 # is not available yet - it is set by project(), which needs this value.
 # One literal to bump per release: both branches below read it, so a top-level build and a
 # subproject build can never declare different versions of the same sources.
-set(SPECLAB_VERSION_DEFAULT "0.4.0")
+set(SPECLAB_VERSION_DEFAULT "0.5.0")
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(SPECLAB_PROJECT_VERSION "${SPECLAB_VERSION_DEFAULT}" CACHE STRING "SpecLab project version")
 elseif(NOT DEFINED SPECLAB_PROJECT_VERSION)

@@ -335,7 +335,7 @@ and should be built with Ninja (see [Building SpecLab](#building-speclab)):
 include(FetchContent)
 FetchContent_Declare(speclab
     GIT_REPOSITORY https://github.com/Compliatory/SpecLab.git
-    GIT_TAG        <commit SHA of the release>  # e.g. the commit tagged v0.3.0
+    GIT_TAG        <commit SHA of the release>  # e.g. the commit tagged v0.5.0
 )
 set(SPECLAB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(speclab)
@@ -380,8 +380,12 @@ The Visual Studio generator works only with MSVC, through MSVC's own `std` modul
 A top-level SpecLab build uses [cppmcache](https://github.com/ambroise-leclerc/cppmcache) when it
 is on the `PATH`: unlike ccache, it caches C++20 named modules. Install a binary from its
 [releases](https://github.com/ambroise-leclerc/cppmcache/releases); `cppmcache -s` shows the
-statistics. A launcher you set yourself (`CMAKE_CXX_COMPILER_LAUNCHER`) is left alone, and a
+statistics, and `-DENABLE_CACHE=OFF` builds without it. A launcher you set yourself (`CMAKE_CXX_COMPILER_LAUNCHER`) is left alone, and a
 project that adds SpecLab as a subproject keeps its own.
+
+On Windows, leave `CPPMCACHE_BASEDIR` unset: cppmcache 0.7.0 then keeps the spelling of source
+paths, which `__FILE__` and failure messages report
+([cppmcache#134](https://github.com/ambroise-leclerc/cppmcache/issues/134)).
 
 With MSVC, the default debug format (`/Zi`) is not cached; add
 `-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded`.
@@ -402,8 +406,8 @@ With MSVC, the default debug format (`/Zi`) is not cached; add
 
 ## Current limitations
 
-- **The self-tests cover the functional API, the assertions, `Checks` and the runner contract, not
-  yet the class-based API, the requirement registry or the reporters.** `examples/functional_api_examples.cpp`
+- **The self-tests cover the functional API, the assertions, `Checks`, the requirement builders and
+  the runner contract, not yet the class-based API or the reporters.** `examples/functional_api_examples.cpp`
   and `examples/requirements_example.cpp` are not built.
 - **No `ASSERT_*` macros.** A `#define` in a module interface is not exported by `import speclab;`,
   so call `speclab::core::Assertions::…` directly.
