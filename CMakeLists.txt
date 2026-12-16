@@ -103,9 +103,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
             "SpecLab on macOS requires upstream LLVM/Clang with libc++ "
             "(--toolchain cmake/toolchains/macos-arm64-llvm.cmake); found ${CMAKE_CXX_COMPILER_ID}.")
     endif()
-    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.1.8")
+    if(NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "23.1.6"
+       AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.1.8")
         message(WARNING
-            "SpecLab's verified macOS compiler is upstream Clang 21.1.8 (what CI and MduX use); "
+            "SpecLab's verified macOS compilers are upstream Clang 23.1.6 (what MduX uses) and 21.1.8; "
             "found ${CMAKE_CXX_COMPILER_VERSION}. This combination is not tested.")
     endif()
 endif()

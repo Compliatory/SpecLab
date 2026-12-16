@@ -18,6 +18,8 @@ endif()
 if(NOT DEFINED SPECLAB_LLVM_MAJOR)
     set(SPECLAB_LLVM_MAJOR 23)
 endif()
+# try_compile() projects load this file again; pass the choice on to them.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES SPECLAB_LLVM_MAJOR)
 
 set(_speclab_llvm_root "$ENV{SPECLAB_LLVM_ROOT}")
 if(NOT _speclab_llvm_root)
