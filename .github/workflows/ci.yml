@@ -80,6 +80,13 @@ jobs:
       with:
         cmakeVersion: ${{ matrix.cmake-version || env.CMAKE_VERSION }}
 
+    # The compiler cache: cppmcache, which caches named modules. cmake/Cache.cmake picks it up.
+    - name: Set up the compiler cache
+      uses: ./.github/actions/setup-compiler-cache
+      with:
+        compiler: cl
+        key: msvc-${{ matrix.os }}-${{ matrix.arch }}-cmake${{ matrix.cmake-version || env.CMAKE_VERSION }}
+
     # Ninja, not "Visual Studio 17 2022". The VS generator does not drive CMake's `import std`
     # support - it is the documented cause of the "could not find module 'std'" failures in this
     # project's own troubleshooting notes, and MduX builds MSVC through Ninja for the same
