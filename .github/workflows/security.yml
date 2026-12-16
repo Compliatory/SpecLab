@@ -200,14 +200,17 @@ jobs:
         echo "**Rationale:** Zero external dependencies eliminates common supply chain attack vectors" >> dependency-report.md
 
     # Dependabot moves the action's pin but not the image version given to it below. Fail here, on
-    # its pull request, when the two differ.
+    # its pull request, unless the pinned commit is the one that version's release tag names.
     - name: Check that the trufflehog image matches the pinned action
       run: |
         workflow=.github/workflows/security.yml
-        pinned=$(sed -n 's/^ *uses: trufflesecurity\/trufflehog@[0-9a-f]* # v\([0-9.]*\)$/\1/p' "$workflow")
+        pinned=$(sed -n 's/^ *uses: trufflesecurity\/trufflehog@\([0-9a-f]\{40\}\).*/\1/p' "$workflow")
         image=$(grep -A8 '^ *uses: trufflesecurity/trufflehog@' "$workflow" | sed -n 's/^ *version: \([0-9.]*\)$/\1/p')
-        if [ -z "$pinned" ] || [ "$pinned" != "$image" ]; then
-          echo "::error file=${workflow}::trufflehog action is v${pinned:-?} but its image version is ${image:-?}. Set both to the same release."
+        # The peeled ref (^{}) is the commit of an annotated tag; a lightweight tag has only the first.
+        released=$(git ls-remote https://github.com/trufflesecurity/trufflehog \
+          "refs/tags/v${image}" "refs/tags/v${image}^{}" | tail -n 1 | cut -f1)
+        if [ -z "$pinned" ] || [ -z "$image" ] || [ "$pinned" != "$released" ]; then
+          echo "::error file=${workflow}::trufflehog is pinned to ${pinned:-?}, but image version ${image:-?} is the release at ${released:-?}. Set both to the same release."
           exit 1
         fi
 
