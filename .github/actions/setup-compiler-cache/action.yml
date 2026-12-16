@@ -30,5 +30,9 @@ runs:
         # another's objects.
         save: develop
         max-size: 500M
+        # No relocation on Windows: cppmcache 0.7.0 passes a relocated source path to cl in lower
+        # case, which changes __FILE__ and std::source_location, so SpecLab's failure messages
+        # differ from an uncached build's. Runners check out at a fixed path anyway.
+        base-directory: ${{ runner.os != 'Windows' && github.workspace || '' }}
         compiler: ${{ inputs.compiler }}
         cache-key: ${{ inputs.key }}
