@@ -45,7 +45,7 @@ jobs:
     - name: Install CMake 4.0+
       uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
-        cmakeVersion: '4.1.1'
+        cmakeVersion: '4.3.6'
 
     - name: Configure for Medical Device Build
       run: |
@@ -164,7 +164,7 @@ jobs:
     - name: Install CMake 4.0+
       uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
-        cmakeVersion: '4.1.1'
+        cmakeVersion: '4.3.6'
 
     - name: Build with Risk Management Features
       run: |
@@ -246,7 +246,7 @@ jobs:
     - name: Install CMake 4.0+
       uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
       with:
-        cmakeVersion: '4.1.1'
+        cmakeVersion: '4.3.6'
 
     - name: Build with Quality System Controls
       run: |

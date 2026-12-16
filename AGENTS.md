@@ -6,30 +6,33 @@ are easy to get wrong or that contradict the docs.
 
 ## Toolchain (strict)
 
-- CMake **4.0–4.4**, C++23, no extensions (`CMAKE_CXX_EXTENSIONS OFF`, set before `project()`).
-  CMake 4.5+ is refused at configure time until its `import std` gate is added (see below).
+- CMake **4.0–4.5**, C++23, no extensions (`CMAKE_CXX_EXTENSIONS OFF`, set before `project()`).
+  CMake 4.6+ is refused at configure time until a build has qualified it (see below).
 - Compiler minimums enforced in `CMakeLists.txt`: MSVC 19.40+ (17.10), GCC 16.1+,
   Clang 20+. Other compilers abort configure. **GCC 15 is not supported** (see
   issue #9): it does not round-trip libstdc++'s `std` module through a
   second-level BMI, so `speclab.runners.testrunner` fails to compile.
   **GCC 16.2.0 is not usable either** (issue #17: it corrupts this tree's module
   BMIs); CI pins `gcc:16.1.0`.
-- CI legs (`.github/workflows/ci.yml`): GCC 16.1.0 × CMake 4.1.1 / 4.3.1 / 4.4.2,
-  Clang 21 + libc++ × CMake 4.3.1, macOS 15 arm64 with Clang 21.1.8 + libc++ × CMake 4.3.1,
-  and MSVC on `windows-2022` (x64, x86) and `windows-latest` (x64). These mirror what MduX,
-  the main consumer, builds with.
+- CI legs (`.github/workflows/ci.yml`): GCC 16.1.0 × CMake 4.1.1 / 4.3.6 / 4.4.3 / 4.5.1,
+  Clang 23 + libc++ × CMake 4.3.6 / 4.5.1, Clang 21 + libc++ × CMake 4.3.6, macOS arm64 with
+  Clang 23.1.6 (macOS 26) and 21.1.8 (macOS 15) × CMake 4.3.6, and MSVC on `windows-2022`
+  (x64, x86) and `windows-latest` (x64, also with CMake 4.5.1). These cover what MduX, the main
+  consumer, builds with, plus Clang 21 for cppmcache.
 - Default build type is `RelWithDebInfo` (set in `cmake/StandardProjectSettings.cmake`,
   only when SpecLab is the top-level project).
 - `import std` is uniform across compilers — there is no per-compiler path and no
   manually precompiled std module anywhere in the build:
-  - `CMAKE_EXPERIMENTAL_CXX_IMPORT_STD` is set *before* `project()`, with the
+  - Up to CMake 4.4, `CMAKE_EXPERIMENTAL_CXX_IMPORT_STD` is set *before* `project()`, with the
     value for the running CMake series: `d0edc3af-4c50-42ea-a356-e2862fe7a444`
     (4.0–4.2), `451f2fe2-a8a2-47c3-bc32-94786d8fc91b` (4.3),
     `f35a9ac6-8463-4d38-8eec-5d6008153e7d` (4.4). Values come from each release's
     `Help/dev/experimental.rst`; add a series there and extend the CI matrix in the
     same diff. It cannot be guarded on `CMAKE_CXX_COMPILER_ID`: that variable is
     only populated by compiler detection inside `project()`.
-  - Availability is checked with `23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD`, and
+  - CMake 4.5 removed the gate, `CMAKE_CXX_COMPILER_IMPORT_STD` and `CXX_MODULE_STD`: scanning a
+    C++20 or later target for modules is enough. The availability check is skipped there.
+  - Below 4.5, availability is checked with `23 IN_LIST CMAKE_CXX_COMPILER_IMPORT_STD`, and
     `CMAKE_CXX_MODULE_STD ON` (directory scope) gives every SpecLab target
     `CXX_MODULE_STD`. Do not test or link `__CMAKE::CXX23` by hand: it is an internal
     name, CMake 4.3 no longer creates it at configure time, and a manual link once
@@ -40,13 +43,14 @@ are easy to get wrong or that contradict the docs.
     either: it is a second definition of module `std`, and the `std.cppm` path is
     distro-specific.
   - **Clang** works with **libc++** only: configure with
-    `--toolchain cmake/toolchains/linux-clang21-libcxx.cmake` (needs `clang-21`,
-    `libc++-21-dev`, `libc++abi-21-dev` from apt.llvm.org; override the root with
+    `--toolchain cmake/toolchains/linux-clang-libcxx.cmake` (needs `clang-23`,
+    `libc++-23-dev`, `libc++abi-23-dev` from apt.llvm.org; `linux-clang21-libcxx.cmake` for 21; override the root with
     `SPECLAB_LLVM_ROOT`). The toolchain file selects `-stdlib=libc++` and points
     `CMAKE_CXX_STDLIB_MODULES_JSON` at `libc++.modules.json`. Same setup MduX uses.
-  - **macOS**: Apple Silicon only, with upstream LLVM/Clang (Homebrew `llvm@21`, verified
-    21.1.8) and libc++: `--toolchain cmake/toolchains/macos-arm64-llvm.cmake`
-    (`SPECLAB_LLVM_ROOT` overrides the LLVM root). This is MduX's ADR-013 configuration.
+  - **macOS**: Apple Silicon only, with upstream LLVM/Clang and libc++:
+    `--toolchain cmake/toolchains/macos-arm64-llvm.cmake` (`SPECLAB_LLVM_ROOT` overrides the LLVM
+    root; otherwise Homebrew's `llvm@23`, `llvm`, then `llvm@21`). CI verifies 23.1.6, MduX's
+    version, and 21.1.8. `llvm@21` does not compile against the newest macOS SDKs.
     **AppleClang is refused** by `CMakeLists.txt` because it has no `import std` module surface.
     GCC on macOS is refused too, and so is any macOS target architecture other than arm64. The
     architecture check reads `CMAKE_OSX_ARCHITECTURES`, falling back to the processor when it is

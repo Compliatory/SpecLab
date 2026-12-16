@@ -7,6 +7,18 @@ a release is a new patch release. Consumers such as MduX pin SpecLab by commit S
 name as documentation, and a tag that moves would silently change what that name refers to. That
 happened once, to v0.1.0 (see below).
 
+## [Unreleased]
+
+### Added
+- CMake 4.5 is supported. It provides `import std` without the experimental gate.
+- `cmake/toolchains/linux-clang-libcxx.cmake`, for Clang 23 by default.
+  `linux-clang21-libcxx.cmake` still works.
+
+### Changed
+- CI builds with CMake 4.3.6, and with Clang 23 as well as Clang 21 on Linux and macOS.
+- The macOS toolchain file prefers Homebrew's newest LLVM over `llvm@21`, whose libc++ does not
+  compile against the newest macOS SDKs.
+
 ## [0.4.0] - 2026-09-20
 
 A minor release: it adds a public overload. Every *call* that compiled against 0.3.0 still
