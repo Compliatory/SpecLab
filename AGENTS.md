@@ -146,7 +146,7 @@ CI does all three on every platform leg (`ci.yml`, `-DSPECLAB_BUILD_TESTS=ON`).
   value.
 - `.gitignore` ignores `*.cmake`; `tests/*.cmake` has an exception, like `cmake/` and
   `cmake/toolchains/`. A new `.cmake` file elsewhere needs its own exception, or it never reaches CI.
-- The self-tests don't cover the class-based API, the requirement registry or the reporters yet.
+- The self-tests don't cover the class-based API or the reporters yet.
 
 ### Examples that exist but are NOT built
 
