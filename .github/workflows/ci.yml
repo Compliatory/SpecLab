@@ -222,17 +222,6 @@ jobs:
         ln -sf /usr/local/bin/gcc /usr/local/bin/gcc-${{ matrix.gcc-version }}
         ln -sf /usr/local/bin/g++ /usr/local/bin/g++-${{ matrix.gcc-version }}
 
-    - name: Cache CMake build
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: |
-          build
-          ~/.cmake
-          ~/.ccache
-        key: ${{ runner.os }}-gcc${{ matrix.gcc-version }}-cmake${{ matrix.cmake-version }}-${{ hashFiles('**/CMakeLists.txt', 'cmake/**') }}
-        restore-keys: |
-          ${{ runner.os }}-gcc${{ matrix.gcc-version }}-cmake${{ matrix.cmake-version }}-
-
     - name: Configure CMake
       run: |
         cmake -B build \
