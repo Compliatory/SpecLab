@@ -390,32 +390,3 @@ jobs:
         path: |
           medical-validation-summary.md
           reports/
-
-    - name: Create Medical Device Release
-      if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-      with:
-        files: |
-          medical-validation-summary.md
-          reports/*.md
-        name: "SpecLab Medical Device Release ${{ github.ref_name }}"
-        body: |
-          # SpecLab Medical Device Testing Framework Release
-          
-          This release has been validated for medical device software development according to:
-          - ✅ IEC 62304:2015 (Software Lifecycle Processes)
-          - ✅ ISO 14971:2019 (Risk Management)
-          - ✅ FDA 21 CFR Part 820 (Quality System Regulation)
-          
-          ## Validated Medical Device Examples
-          - Pulse Oximeter (Class B Medical Device Software)
-          - Full requirements traceability
-          - BDD test scenarios for medical device validation
-          
-          ## Platform Support
-          - Windows 10+ (MSVC 17.10+)
-          - Linux (GCC 16.1+)
-          
-          Ready for medical device software development and validation.
-        draft: false
-        prerelease: false
