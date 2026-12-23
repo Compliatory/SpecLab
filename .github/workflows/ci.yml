@@ -76,7 +76,7 @@ jobs:
         vsversion: ${{ matrix.vsversion }}
 
     - name: Install CMake and Ninja
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ matrix.cmake-version || env.CMAKE_VERSION }}
 
@@ -207,7 +207,7 @@ jobs:
           pkg-config
 
     - name: Install CMake ${{ matrix.cmake-version }}
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ matrix.cmake-version }}
 
@@ -308,7 +308,7 @@ jobs:
         persist-credentials: false
 
     - name: Install CMake ${{ matrix.cmake-version }}
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ matrix.cmake-version }}
 
@@ -416,7 +416,7 @@ jobs:
         persist-credentials: false
 
     - name: Install CMake ${{ env.CMAKE_VERSION }}
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ env.CMAKE_VERSION }}
 
@@ -485,7 +485,7 @@ jobs:
         persist-credentials: false
 
     - name: Install CMake ${{ env.CMAKE_VERSION }}
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ env.CMAKE_VERSION }}
 
@@ -663,7 +663,7 @@ jobs:
         queries: security-and-quality
 
     - name: Install CMake 4.0+
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ env.CMAKE_VERSION }}
 
@@ -746,7 +746,7 @@ jobs:
         arch: x64
 
     - name: Install CMake and Ninja
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: ${{ env.CMAKE_VERSION }}
 

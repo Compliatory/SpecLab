@@ -112,7 +112,7 @@ jobs:
         apt-get install -y ninja-build git wget curl pkg-config
 
     - name: Install CMake 4.0+
-      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
       with:
         cmakeVersion: '4.0.3'
 
@@ -216,7 +216,7 @@ jobs:
         fi
 
     - name: Scan for hardcoded secrets
-      uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+      uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
       with:
         path: ./
         base: main
